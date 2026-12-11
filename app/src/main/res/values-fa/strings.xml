@@ -30,6 +30,16 @@
     <string name="settings">تنظیمات</string>
     <string name="language">زبان برنامه</string>
     <string name="theme">پوسته</string>
+    <string name="gemini_model">مدل زندهٔ Gemini</string>
+    <string name="refresh_models">به‌روزرسانی</string>
+    <string name="model_hint">انتخاب یا واردکردن شناسهٔ مدل</string>
+    <string name="model_help">مدل‌های Live API در دسترس کلید شما نمایش داده می‌شوند؛ شناسهٔ مدل را می‌توانید دستی هم وارد کنید.</string>
+    <string name="model_loading">در حال دریافت مدل‌های Live…</string>
+    <string name="model_loaded">%1$d مدل Live بارگیری شد</string>
+    <string name="model_load_failed">دریافت فهرست انجام نشد. فهرست ذخیره‌شده را می‌بینید؛ در صورت نیاز شناسه را دستی وارد کنید.</string>
+    <string name="model_key_required">برای به‌روزرسانی مدل‌ها ابتدا یک کلید API اضافه کنید.</string>
+    <string name="model_invalid">شناسهٔ مدل را وارد کنید؛ مانند gemini-3.1-flash-live-preview.</string>
+    <string name="model_custom">سفارشی</string>
     <string name="dark">تیره</string>
     <string name="light">روشن</string>
     <string name="font">اندازهٔ فونت</string>

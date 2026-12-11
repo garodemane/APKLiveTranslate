@@ -30,6 +30,16 @@
     <string name="settings">Settings</string>
     <string name="language">App language</string>
     <string name="theme">Theme</string>
+    <string name="gemini_model">Gemini Live model</string>
+    <string name="refresh_models">Refresh</string>
+    <string name="model_hint">Select or enter a model ID</string>
+    <string name="model_help">Lists models available to your API key for Live API. You can also enter a model ID manually.</string>
+    <string name="model_loading">Loading Live models…</string>
+    <string name="model_loaded">%1$d Live models loaded</string>
+    <string name="model_load_failed">Could not refresh models. Showing saved models; enter a model ID manually if needed.</string>
+    <string name="model_key_required">Add an API key before refreshing models.</string>
+    <string name="model_invalid">Enter a model ID, for example gemini-3.1-flash-live-preview.</string>
+    <string name="model_custom">Custom</string>
     <string name="dark">Dark</string>
     <string name="light">Light</string>
     <string name="font">Font size</string>

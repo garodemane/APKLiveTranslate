@@ -54,7 +54,7 @@ class TranslateService : Service() {
 
         private const val CHANNEL_ID = "live_translate_ctrl"
         private const val NOTIF_ID = 1
-        const val MODEL = "gemini-3.5-live-translate-preview"
+        const val DEFAULT_MODEL = "gemini-3.5-live-translate-preview"
 
         @Volatile var gain = 1.0f
         @Volatile var origGain = 1.0f
@@ -215,6 +215,7 @@ class TranslateService : Service() {
     private var micMode = true
     private var srcRate = 16000
     private var targetLang = "de"
+    private var model = DEFAULT_MODEL
 
     private var apiKeys: List<String> = emptyList()
     private var currentKeyIdx = 0
@@ -271,6 +272,8 @@ class TranslateService : Service() {
         failedAttemptsInRow = 0
 
         targetLang = intent.getStringExtra("lang") ?: "fa"
+        model = intent.getStringExtra("model")?.trim()?.removePrefix("models/")
+            ?.takeIf { it.matches(Regex("[A-Za-z0-9._-]+")) } ?: DEFAULT_MODEL
         micMode = intent.getStringExtra("mode") != "system"
         paused = false
 
@@ -523,7 +526,15 @@ class TranslateService : Service() {
         val socket = client.newWebSocket(Request.Builder().url(url).build(), object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 if (webSocket !== ws || !running) return
-                val setup = """{"setup":{"model":"models/$MODEL","generationConfig":{"responseModalities":["AUDIO"],"translationConfig":{"targetLanguageCode":"$targetLang","echoTargetLanguage":false}},"inputAudioTranscription":{},"outputAudioTranscription":{}}}"""
+                val setup = JSONObject().put("setup", JSONObject()
+                    .put("model", "models/$model")
+                    .put("generationConfig", JSONObject()
+                        .put("responseModalities", org.json.JSONArray().put("AUDIO"))
+                        .put("translationConfig", JSONObject()
+                            .put("targetLanguageCode", targetLang)
+                            .put("echoTargetLanguage", false)))
+                    .put("inputAudioTranscription", JSONObject())
+                    .put("outputAudioTranscription", JSONObject())).toString()
                 webSocket.send(setup)
             }
 

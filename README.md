@@ -1,6 +1,6 @@
 # 🎙️ LiveTranslate — Real-Time AI Audio Translator & Live Dubbing for Android
 
-![Version](https://img.shields.io/badge/Version-1.1-blue)
+![Version](https://img.shields.io/badge/Version-1.2-blue)
 ![Platform](https://img.shields.io/badge/Platform-Android%2010%2B%20(API%2029%2B)-3DDC84?logo=android)
 ![Kotlin](https://img.shields.io/badge/Language-Kotlin-7F52FF?logo=kotlin)
 ![Gemini API](https://img.shields.io/badge/AI-Gemini%20Live%20API-4285F4?logo=google)
@@ -25,6 +25,7 @@
   - Add an unlimited number of Gemini API keys.
   - Real-time status badges (`Active`, `Standby`, `Quota / Error`).
   - **Automatic Failover:** If the active API key runs out of quota or encounters an error, the app seamlessly switches to the next available key without stopping your translation session.
+- **🤖 Gemini Live Model Picker:** Refresh the models available to your API key, choose a Live API model, or enter a model ID manually. Your selection is saved on the device.
 - **🌍 130+ Target Languages:**
   - Full searchable dropdown supporting over 130 Google-supported languages (with **Persian**, **English**, and **German** pinned at the top for quick access).
 - **📝 Live Dual Transcripts:**
@@ -41,7 +42,7 @@
 - **API Key:** At least one free or paid [Google AI Studio (Gemini) API Key](https://aistudio.google.com/)
 
 ### 🚀 How to Use
-1. Download and install the **LiveTranslate `v1.1` APK** from the [Releases](../../releases) section (or build from source in Android Studio).
+1. Download and install the **LiveTranslate `v1.2` APK** from the [Releases](../../releases) section (or build from source in Android Studio).
 2. Open app.
 3. Under **API Keys**, paste one or more **Gemini API Keys** and tap **Add**.
 4. Select your **Audio Source** (**System Audio** for videos/apps on your device, or **Microphone** for live speech).
@@ -76,6 +77,7 @@
   - امکان افزودن **تعداد دلخواه کلید API جمینای (Gemini API Key)**.
   - نمایش وضعیت لحظه‌ای هر کلید (`فعال`، `آماده به کار`، `خطا / اتمام سهمیه`).
   - **تعویض خودکار کلید:** اگر کلید فعلی به سقف محدودیت (Quota) برسد یا خطا بدهد، برنامه به صورت کاملاً خودکار و بدون قطع شدن ترجمه به سراغ کلید بعدی می‌رود.
+- **🤖 انتخاب مدل Gemini Live:** مدل‌های در دسترس کلید API را تازه‌سازی و انتخاب کنید یا شناسهٔ مدل را دستی وارد کنید؛ انتخاب در دستگاه ذخیره می‌شود.
 - **🌍 پشتیبانی از بیش از ۱۳۰ زبان زنده دنیا:**
   - منوی کشویی کامل شامل تمام زبان‌های پشتیبانی‌شده توسط گوگل (با قرارگیری **فارسی**، **انگلیسی** و **آلمانی** در ابتدای لیست و چیدمان الفبایی سایر زبان‌ها).
 - **📝 نمایش زنده متن گفتار و ترجمه:**
@@ -92,7 +94,7 @@
 - **کلید API:** حداقل یک کلید API رایگان یا تجاری از [Google AI Studio](https://aistudio.google.com/)
 
 ### 🚀 راهنمای استفاده
-۱. فایل نصبی (`APK`) نسخه **v1.1** را از بخش [Releases](../../releases) دانلود و نصب کنید.
+۱. فایل نصبی (`APK`) نسخه **v1.2** را از بخش [Releases](../../releases) دانلود و نصب کنید.
 ۲. وارد برنامه شوید.
 ۳. در بخش **کلیدهای API**، یک یا چند کلید Gemini API وارد کرده و دکمه **افزودن** را بزنید.
 ۴. **منبع صدا** (**صدای سیستم** برای ویدیوهای داخل گوشی یا **میکروفون** برای صدای محیط) و **زبان مقصد** را انتخاب کنید.

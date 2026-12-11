@@ -30,6 +30,7 @@ import android.widget.RadioButton
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import android.widget.AdapterView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -41,12 +42,22 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import org.json.JSONArray
+import org.json.JSONObject
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.Response
+import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var prefs: SharedPreferences
     private lateinit var etKey: EditText
     private lateinit var etLang: MaterialAutoCompleteTextView
+    private lateinit var etModel: MaterialAutoCompleteTextView
+    private lateinit var tvModelStatus: TextView
     private lateinit var rbMic: RadioButton
     private lateinit var rbSystem: RadioButton
     private lateinit var cardModeMic: LinearLayout
@@ -65,6 +76,14 @@ class MainActivity : AppCompatActivity() {
     private val apiKeysList = mutableListOf<String>()
     private var selectedKeyIndex = 0
     private var selectedLangCode = "fa"
+    private val liveModels = mutableListOf<String>()
+    private val modelClient = OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).build()
+    private val modelEditDialog by lazy {
+        EditText(this).apply {
+            setSingleLine(true)
+            hint = getString(R.string.model_hint)
+        }
+    }
 
     private val permLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
@@ -110,6 +129,8 @@ class MainActivity : AppCompatActivity() {
 
         etKey = findViewById(R.id.etKey)
         etLang = findViewById(R.id.etLang)
+        etModel = findViewById(R.id.etModel)
+        tvModelStatus = findViewById(R.id.tvModelStatus)
         rbMic = findViewById(R.id.rbMic)
         rbSystem = findViewById(R.id.rbSystem)
         cardModeMic = findViewById(R.id.cardModeMic)
@@ -136,6 +157,15 @@ class MainActivity : AppCompatActivity() {
         // 2. Load and Render Multi-API Keys List
         loadSavedApiKeys()
         renderApiKeysList()
+        loadSavedModels()
+        etModel.setOnItemClickListener { _, _, position, _ ->
+            val chosen = etModel.adapter.getItem(position)?.toString().orEmpty()
+            etModel.setText(chosen, false)
+            prefs.edit().putString("live_model", chosen).apply()
+            tvModelStatus.text = getString(R.string.model_loaded, liveModels.size)
+        }
+        etModel.setOnClickListener { etModel.showDropDown() }
+        findViewById<Button>(R.id.btnRefreshModels).setOnClickListener { refreshLiveModels() }
 
         findViewById<Button>(R.id.btnAddKey).setOnClickListener {
             addKeysFromInput()
@@ -216,11 +246,13 @@ class MainActivity : AppCompatActivity() {
                 .setTitle(R.string.settings)
                 .setItems(arrayOf(
                     getString(R.string.language),
-                    getString(R.string.theme)
+                    getString(R.string.theme),
+                    getString(R.string.refresh_models)
                 )) { _, which ->
                     when (which) {
                         0 -> chooseLanguage()
                         1 -> chooseTheme()
+                        2 -> refreshLiveModels()
                     }
                 }.show()
         }
@@ -264,6 +296,113 @@ class MainActivity : AppCompatActivity() {
         }
         return prefs.getString("app_lang", null)?.takeIf { it.isNotBlank() }
             ?: resources.configuration.locales[0].language
+    }
+
+    private fun loadSavedModels() {
+        val saved = prefs.getString("live_models_json", null)
+        if (!saved.isNullOrBlank()) {
+            try {
+                val json = JSONArray(saved)
+                for (i in 0 until json.length()) json.optString(i).takeIf { it.isNotBlank() }?.let {
+                    if (!liveModels.contains(it)) liveModels.add(it)
+                }
+            } catch (_: Exception) { }
+        }
+        if (liveModels.isEmpty()) liveModels.add(TranslateService.DEFAULT_MODEL)
+        renderModelDropdown(prefs.getString("live_model", TranslateService.DEFAULT_MODEL).orEmpty())
+    }
+
+    private fun renderModelDropdown(selected: String) {
+        val options = (liveModels + selected.takeIf { it.isNotBlank() && !liveModels.contains(it) })
+            .filterNotNull().distinct()
+        etModel.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, options))
+        etModel.setText(selected, false)
+        etModel.threshold = 0
+        etModel.setOnLongClickListener {
+            showManualModelDialog()
+            true
+        }
+    }
+
+    private fun showManualModelDialog() {
+        val current = etModel.text.toString()
+        modelEditDialog.setText(current)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.model_hint)
+            .setView(modelEditDialog)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val model = modelEditDialog.text.toString().trim().removePrefix("models/")
+                if (model.isBlank() || !model.matches(Regex("[A-Za-z0-9._-]+"))) {
+                    tvModelStatus.text = getString(R.string.model_invalid)
+                } else {
+                    if (!liveModels.contains(model)) liveModels.add(model)
+                    prefs.edit().putString("live_model", model)
+                        .putString("live_models_json", JSONArray(liveModels).toString()).apply()
+                    renderModelDropdown(model)
+                }
+            }.show()
+    }
+
+    private fun saveSelectedModel() {
+        val model = etModel.text.toString().trim().removePrefix("models/")
+        if (model.isBlank() || !model.matches(Regex("[A-Za-z0-9._-]+"))) return
+        if (!liveModels.contains(model)) liveModels.add(model)
+        prefs.edit().putString("live_model", model)
+            .putString("live_models_json", JSONArray(liveModels).toString()).apply()
+        renderModelDropdown(model)
+    }
+
+    private fun refreshLiveModels() {
+        val key = apiKeysList.getOrNull(selectedKeyIndex)
+            ?: apiKeysList.firstOrNull()
+        if (key.isNullOrBlank()) {
+            tvModelStatus.text = getString(R.string.model_key_required)
+            return
+        }
+        tvModelStatus.text = getString(R.string.model_loading)
+        val request = Request.Builder()
+            .url("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100")
+            .header("x-goog-api-key", key)
+            .get().build()
+        modelClient.newCall(request).enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                runOnUiThread {
+                    tvModelStatus.text = getString(R.string.model_load_failed)
+                    renderModelDropdown(prefs.getString("live_model", TranslateService.DEFAULT_MODEL).orEmpty())
+                }
+            }
+            override fun onResponse(call: Call, response: Response) {
+                response.use {
+                    val body = it.body?.string()
+                    val models = mutableListOf<String>()
+                    if (it.isSuccessful && body != null) {
+                        try {
+                            val root = JSONObject(body)
+                            val arr = root.optJSONArray("models") ?: JSONArray()
+                            for (i in 0 until arr.length()) {
+                                val model = arr.optJSONObject(i) ?: continue
+                                val methods = model.optJSONArray("supportedGenerationMethods") ?: continue
+                                if ((0 until methods.length()).none { j -> methods.optString(j) == "bidiGenerateContent" }) continue
+                                val name = model.optString("name").removePrefix("models/")
+                                if (name.isNotBlank()) models.add(name)
+                            }
+                        } catch (_: Exception) { }
+                    }
+                    runOnUiThread {
+                        if (models.isEmpty()) {
+                            tvModelStatus.text = getString(R.string.model_load_failed)
+                        } else {
+                            liveModels.clear()
+                            liveModels.addAll(models.distinct().sorted())
+                            prefs.edit().putString("live_models_json", JSONArray(liveModels).toString()).apply()
+                            tvModelStatus.text = getString(R.string.model_loaded, liveModels.size)
+                        }
+                        renderModelDropdown(prefs.getString("live_model", TranslateService.DEFAULT_MODEL).orEmpty())
+                    }
+                }
+            }
+        })
     }
 
     private fun setupLanguageDropdown() {
@@ -749,12 +888,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun launchService(mode: String, code: Int, data: Intent?) {
+        saveSelectedModel()
         val i = Intent(this, TranslateService::class.java)
             .setAction(TranslateService.ACTION_START)
             .putStringArrayListExtra("keys", ArrayList(apiKeysList))
             .putExtra("keyIndex", selectedKeyIndex)
             .putExtra("key", apiKeysList.getOrNull(selectedKeyIndex) ?: "")
             .putExtra("lang", selectedLangCode)
+            .putExtra("model", prefs.getString("live_model", TranslateService.DEFAULT_MODEL))
             .putExtra("mode", mode)
             .putExtra("code", code)
         if (data != null) i.putExtra("data", data)

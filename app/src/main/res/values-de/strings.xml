@@ -30,6 +30,16 @@
     <string name="settings">Einstellungen</string>
     <string name="language">App-Sprache</string>
     <string name="theme">Design</string>
+    <string name="gemini_model">Gemini Live-Modell</string>
+    <string name="refresh_models">Aktualisieren</string>
+    <string name="model_hint">Modell-ID auswählen oder eingeben</string>
+    <string name="model_help">Zeigt Live-API-Modelle für Ihren API-Schlüssel. Sie können auch eine Modell-ID manuell eingeben.</string>
+    <string name="model_loading">Live-Modelle werden geladen…</string>
+    <string name="model_loaded">%1$d Live-Modelle geladen</string>
+    <string name="model_load_failed">Modelle konnten nicht aktualisiert werden. Gespeicherte Modelle werden angezeigt.</string>
+    <string name="model_key_required">Fügen Sie zuerst einen API-Schlüssel hinzu.</string>
+    <string name="model_invalid">Geben Sie eine Modell-ID ein, z. B. gemini-3.1-flash-live-preview.</string>
+    <string name="model_custom">Benutzerdefiniert</string>
     <string name="dark">Dunkel</string>
     <string name="light">Hell</string>
     <string name="font">Schriftgröße</string>
